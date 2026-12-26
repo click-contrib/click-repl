@@ -149,3 +149,35 @@ def test_shortest_only_at_empty_root_prompt(capsys):
     completions = list(completer.get_completions(Document("")))
     assert {item.text for item in completions} == {"-v", "child"}
     assert capsys.readouterr().out == ""
+
+
+def test_attached_option_values():
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command()
+    @click.option("--mode", "--format", type=click.Choice(("fast", "slow", "key=value")))
+    @click.option("--verbose", is_flag=True)
+    @click.option("--hidden", hidden=True, type=click.Choice(("secret",)))
+    @click.argument("label", type=click.Choice(("--mode=literal",)), required=False)
+    def run(mode, verbose, hidden, label):
+        pass
+
+    completer = ClickCompleter(cli, click.Context(cli))
+
+    def complete(line):
+        document = Document(line)
+        return {
+            (match.text, match.start_position)
+            for match in completer.get_completions(document)
+        }
+
+    assert complete("run --mode=") == {("fast", 0), ("slow", 0), ("key=value", 0)}
+    assert complete("run --mode=fa") == complete("run --mode fa") == {("fast", -2)}
+    assert complete("run --format=sl") == {("slow", -2)}
+    assert complete("run --mode=key=") == {("key=value", -4)}
+    assert not complete("run --mode=missing")
+    assert not complete("run --verbose=t")
+    assert not complete("run --hidden=s")
+    assert complete("run -- --mode=l") == {("--mode=literal", -8)}

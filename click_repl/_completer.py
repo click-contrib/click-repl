@@ -210,6 +210,17 @@ class ClickCompleter(Completer):
         autocomplete_ctx: click.Context,
         args: list[str],
     ) -> list[Completion]:
+        option, separator, value = incomplete.partition("=")
+        if separator and "--" not in args and any(
+            isinstance(param, click.Option)
+            and option in param.opts
+            and not (param.hidden or param.is_flag or param.count)
+            for param in ctx_command.params
+        ):
+            # Complete only the value suffix and leave the option name and '=' intact.
+            args = [*args, option]
+            incomplete = value
+
         choices: list[Completion] = []
         param_called = False
 
