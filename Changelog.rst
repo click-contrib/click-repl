@@ -9,6 +9,8 @@ Unreleased
 
 - Show docstring-derived short help in command completions, matching Click's
   help output (#114).
+- Show a traceback and keep the interactive REPL running when a command
+  raises an unhandled exception (#124).
 
 
 .. _version-0.4.1:

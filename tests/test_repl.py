@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import click
 import pytest
 
@@ -42,6 +44,60 @@ def test_repl_dispatches_subcommand(capsys):
             cli(args=[], prog_name="test_repl_dispatch_subcommand")
 
     assert capsys.readouterr().out.replace("\r\n", "\n") == "Foo!\n"
+
+
+def _run_repl_with_error(monkeypatch, error, interactive=True):
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command()
+    def fail():
+        raise error
+
+    @cli.command()
+    def hello():
+        click.echo("hello")
+
+    monkeypatch.setattr("click_repl.core.ISATTY", interactive)
+    monkeypatch.setattr("click_repl._repl.ISATTY", interactive)
+    if interactive:
+        session = Mock()
+        session.prompt.side_effect = ["fail", "hello", EOFError]
+        monkeypatch.setattr("click_repl.core.PromptSession", Mock(return_value=session))
+        click_repl.repl(click.Context(cli))
+    else:
+        with mock_stdin("fail\nhello\n"):
+            click_repl.repl(click.Context(cli))
+
+
+def test_interactive_command_error(monkeypatch, capsys):
+    _run_repl_with_error(monkeypatch, RuntimeError("boom"))
+
+    out, err = capsys.readouterr()
+    assert out.splitlines() == ["hello"]
+    assert "Traceback (most recent call last)" in err
+    assert "RuntimeError: boom" in err
+
+
+def test_piped_command_error(monkeypatch, capsys):
+    with pytest.raises(RuntimeError, match="boom"):
+        _run_repl_with_error(monkeypatch, RuntimeError("boom"), interactive=False)
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("error", [click.Abort, KeyboardInterrupt, EOFError])
+def test_interactive_command_abort(monkeypatch, error):
+    with pytest.raises(error):
+        _run_repl_with_error(monkeypatch, error())
+
+
+@pytest.mark.parametrize("error", [click.exceptions.Exit, SystemExit])
+def test_interactive_command_exit(monkeypatch, capsys, error):
+    _run_repl_with_error(monkeypatch, error())
+    out, err = capsys.readouterr()
+    assert out.splitlines() == ["hello"]
+    assert err == ""
 
 
 def test_group_command_called(capsys):
