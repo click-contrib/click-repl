@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import traceback
 from typing import Any, MutableMapping, cast
 
 import click
@@ -165,6 +166,13 @@ def repl(
 
             except ExitReplException:
                 break
+            except (click.Abort, EOFError):
+                # Let Click handle command interruptions.
+                raise
+            except Exception:
+                if not ISATTY:
+                    raise
+                click.echo(traceback.format_exc(), err=True, nl=False)
 
     if original_command is not None:
         available_commands[repl_command_name] = original_command  # type: ignore[index]
