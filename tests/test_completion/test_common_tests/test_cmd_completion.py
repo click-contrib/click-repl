@@ -36,6 +36,16 @@ class Test_Command_Autocompletion(TestCase):
         self.assertListEqual(res, [])
 
 
+@pytest.mark.parametrize("text", [". ", "/ ", "^ "])
+def test_unknown_command_completion_is_silent(capsys, text):
+    ctx = click.Context(cli)
+    completer = ClickCompleter(cli, ctx)
+
+    assert list(completer.get_completions(Document(text))) == []
+    assert capsys.readouterr() == ("", "")
+    assert not ctx.resilient_parsing
+
+
 @pytest.mark.parametrize("prefix", ["", "group "])
 @pytest.mark.parametrize(
     "help_text,short_help,expected",
