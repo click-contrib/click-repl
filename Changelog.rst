@@ -7,6 +7,7 @@
 Unreleased
 ==========
 
+- Stop suggesting the previous command's options and subcommands after a typo.
 - Show docstring-derived short help in command completions, matching Click's
   help output (#114).
 
