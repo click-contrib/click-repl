@@ -50,6 +50,23 @@ def _set_protected_args(ctx: click.Context, args: list[str]) -> None:
         ctx.protected_args = args
 
 
+def _resolve_completion_command(
+    command: click.Group, ctx: click.Context, args: list[str]
+) -> tuple[str | None, click.Command | None, list[str]]:
+    # Older Click versions can print usage while resolving an unknown
+    # option-like command unless parsing is resilient.
+    resilient_parsing = ctx.resilient_parsing
+    ctx.resilient_parsing = True
+    try:
+        name, resolved, remaining = command.resolve_command(ctx, args)
+    finally:
+        ctx.resilient_parsing = resilient_parsing
+
+    if resolved is None and not resilient_parsing:
+        ctx.fail(f"No such command {args[0]!r}.")
+    return name, resolved, remaining
+
+
 def _resolve_context(args: list[str], ctx: click.Context) -> click.Context:
     """Produce the context hierarchy starting with the command and
     traversing the complete arguments. This only follows the commands,
@@ -64,7 +81,7 @@ def _resolve_context(args: list[str], ctx: click.Context) -> click.Context:
 
         if isinstance(command, _MultiCommand):
             if not command.chain:
-                name, cmd, args = command.resolve_command(ctx, args)
+                name, cmd, args = _resolve_completion_command(command, ctx, args)
 
                 if cmd is None:
                     return ctx
@@ -73,7 +90,7 @@ def _resolve_context(args: list[str], ctx: click.Context) -> click.Context:
                 args = _get_protected_args(ctx) + ctx.args
             else:
                 while args:
-                    name, cmd, args = command.resolve_command(ctx, args)
+                    name, cmd, args = _resolve_completion_command(command, ctx, args)
 
                     if cmd is None:
                         return ctx
