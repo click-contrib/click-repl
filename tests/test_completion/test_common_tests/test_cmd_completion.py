@@ -28,6 +28,15 @@ class Test_Command_Autocompletion(TestCase):
         res = list(self.c.get_completions(Document("cmd s")))
         self.assertListEqual([i.text for i in res], ["subcmd"])
 
+    def test_unknown_command_does_not_reuse_previous_completions(self):
+        def complete(text):
+            return [item.text for item in self.c.get_completions(Document(text))]
+
+        self.assertEqual(complete("cmd s"), ["subcmd"])
+        self.assertEqual(complete("cmx "), [])
+        self.assertEqual(complete("cmx s"), [])
+        self.assertEqual(complete("cmd s"), ["subcmd"])
+
     def test_not_valid_subcmd(self):
         try:
             res = list(self.c.get_completions(Document("not cmd")))
