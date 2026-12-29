@@ -62,6 +62,8 @@ For more flexibility over how your REPL works you can use the `repl` function
 directly instead of `register_repl`. For example, in your app:
 
 ```py
+from pathlib import Path
+
 import click
 from click_repl import repl
 from prompt_toolkit.history import FileHistory
@@ -72,16 +74,19 @@ def cli():
 
 @cli.command()
 def myrepl():
+    app_dir = Path(click.get_app_dir('myrepl'))
+    app_dir.mkdir(parents=True, exist_ok=True)
     prompt_kwargs = {
-        'history': FileHistory('/etc/myrepl/myrepl-history'),
+        'history': FileHistory(str(app_dir / 'history')),
     }
     repl(click.get_current_context(), prompt_kwargs=prompt_kwargs)
     
 cli()
 ```
 And then your custom `myrepl` command will be available on your CLI, which
-will start a REPL which has its history stored in
-`/etc/myrepl/myrepl-history` and persist between sessions.
+will start a REPL with persistent history for the current user. The example
+creates the application directory before the first command is saved because
+`FileHistory` creates the history file but does not create missing directories.
 
 Any arguments that can be passed to the [`python-prompt-toolkit`](https://github.com/prompt-toolkit/python-prompt-toolkit) [Prompt](http://python-prompt-toolkit.readthedocs.io/en/stable/pages/reference.html?prompt_toolkit.shortcuts.Prompt#prompt_toolkit.shortcuts.Prompt) class
 can be passed in the `prompt_kwargs` argument and will be used when
