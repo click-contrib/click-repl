@@ -43,3 +43,36 @@ def test_path_type_arg(test_input, expected):
 # def test_win_path_env_expanders():
 #     completions = list(c.get_completions(Document('path-type-arg %LocalAppData%')))
 #     assert {x.display[0][1] for x in completions} == {'Local', 'LocalLow'}
+
+
+@pytest.mark.parametrize("param_type", [click.Path(), click.File()])
+@pytest.mark.parametrize(
+    "prefix,other",
+    [
+        ("report[1]", "report1"),
+        pytest.param(
+            "item?",
+            "itemA",
+            marks=pytest.mark.skipif(
+                os.name == "nt", reason="Windows filenames cannot contain '?'"
+            ),
+        ),
+    ],
+)
+def test_literal_path_prefix(tmp_path, monkeypatch, param_type, prefix, other):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / (prefix + ".txt")).touch()
+    (tmp_path / (other + ".txt")).touch()
+
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command()
+    @click.argument("source", type=param_type)
+    def show(source):
+        pass
+
+    completer = ClickCompleter(cli, click.Context(cli))
+    completions = list(completer.get_completions(Document("show " + prefix)))
+    assert [item.text for item in completions] == [prefix + ".txt"]

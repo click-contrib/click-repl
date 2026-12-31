@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import typing as t
-from glob import iglob
+from glob import escape, iglob
 from typing import Generator
 
 import click
@@ -119,7 +119,8 @@ class ClickCompleter(Completer):
 
         choices: list[Completion] = []
         _incomplete = os.path.expandvars(incomplete)
-        search_pattern = _incomplete.strip("'\"\t\n\r\v ").replace("\\\\", "\\") + "*"
+        prefix = _incomplete.strip("'\"\t\n\r\v ").replace("\\\\", "\\")
+        search_pattern = escape(prefix) + "*"
         quote = ""
 
         if " " in _incomplete:
